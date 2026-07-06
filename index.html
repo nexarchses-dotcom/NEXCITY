@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<title>NEXCITY · Smart City Management — NEXARCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#0B1F3A; --navy2:#0E2748; --panel:#112C50; --panel2:#0D2344;
+  --cyan:#00C2D1; --cyan-dim:rgba(0,194,209,.14); --line:rgba(0,194,209,.18);
+  --ink:#E9F2FA; --mut:#8CA3BA; --dim:#5D7590;
+  --ok:#2ED47A; --warn:#F5A623; --bad:#FF5A5F; --info:#5B8DEF;
+  --r:12px; --nav-h:60px;
+  --disp:'Chakra Petch',sans-serif; --body:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--navy);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(1200px 500px at 80% -10%,rgba(0,194,209,.08),transparent 60%),
+             radial-gradient(900px 400px at -10% 110%,rgba(91,141,239,.06),transparent 60%)}
+::selection{background:var(--cyan);color:var(--navy)}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:var(--navy2);
+  border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-dim)}
+label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 0 5px;font-family:var(--disp)}
+a{color:var(--cyan)}
+h1,h2,h3{font-family:var(--disp);font-weight:600}
+.mono{font-family:var(--mono)}
+.hide{display:none!important}
+
+/* ---------- shell ---------- */
+#app{position:relative;z-index:1;display:flex;min-height:100vh}
+#rail{width:220px;flex:0 0 220px;background:var(--navy2);border-right:1px solid var(--line);
+  padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+#main{flex:1;min-width:0;padding:0 0 90px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.hex{width:34px;height:34px;flex:0 0 34px}
+.brand b{font-family:var(--disp);font-size:17px;letter-spacing:.06em}
+.brand b span{color:var(--cyan)}
+.brand small{display:block;font-size:9px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
+  color:var(--mut);padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;transition:.15s}
+.nav-btn svg{width:18px;height:18px;flex:0 0 18px}
+.nav-btn:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.nav-btn.on{color:var(--cyan);background:var(--cyan-dim)}
+.rail-foot{margin-top:auto;font-size:10px;color:var(--dim);padding:10px 8px;line-height:1.7}
+#tabbar{display:none}
+
+/* ---------- city pulse header ---------- */
+#pulse{position:relative;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--navy2),var(--navy));overflow:hidden}
+#pulse .inner{padding:14px 22px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#pulse h1{font-size:19px;letter-spacing:.04em}
+#pulse h1 em{font-style:normal;color:var(--cyan)}
+#pulse .sub{font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+#ticker{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;align-items:center}
+#ticker .t b{color:var(--cyan);font-size:15px}
+#ticker .t small{display:block;color:var(--mut);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--disp)}
+#skyline{display:block;width:100%;height:56px;opacity:.9}
+.beacon{animation:bcn 2.4s ease-in-out infinite}
+@keyframes bcn{0%,100%{opacity:.35}50%{opacity:1}}
+#scan{position:absolute;top:0;bottom:0;width:80px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(0,194,209,.10),transparent);animation:scan 9s linear infinite}
+@keyframes scan{from{left:-90px}to{left:110%}}
+@media (prefers-reduced-motion:reduce){.beacon,#scan{animation:none}}
+
+/* ---------- content ---------- */
+.wrap{padding:18px 22px;max-width:1240px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.kpi{background:linear-gradient(160deg,var(--panel),var(--panel2))}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--ink)}
+.kpi .v.cy{color:var(--cyan)} .kpi .v.ok{color:var(--ok)} .kpi .v.wn{color:var(--warn)} .kpi .v.bd{color:var(--bad)}
+.kpi .l{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-family:var(--disp);margin-top:2px}
+.kpi .d{font-size:11px;color:var(--dim);margin-top:6px}
+canvas.ch{width:100%;height:190px;display:block}
+.bar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.bar-head h2{font-size:17px}
+.btn{background:var(--cyan);color:#04121f;border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:13px;font-family:var(--disp);letter-spacing:.04em;transition:.15s}
+.btn:hover{filter:brightness(1.12)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--cyan)}
+.btn.warn{background:var(--warn);color:#1f1502}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-family:var(--mono);border:1px solid var(--line)}
+.chip.ok{color:var(--ok);border-color:rgba(46,212,122,.4);background:rgba(46,212,122,.08)}
+.chip.wn{color:var(--warn);border-color:rgba(245,166,35,.4);background:rgba(245,166,35,.08)}
+.chip.bd{color:var(--bad);border-color:rgba(255,90,95,.4);background:rgba(255,90,95,.08)}
+.chip.cy{color:var(--cyan);border-color:rgba(0,194,209,.4);background:var(--cyan-dim)}
+.chip.mu{color:var(--mut)}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th{font-family:var(--disp);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel2)}
+td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.row:hover td{background:rgba(0,194,209,.05);cursor:pointer}
+.empty{padding:34px;text-align:center;color:var(--dim);font-size:13px}
+
+/* ---------- modal / toast ---------- */
+#modal-bg{position:fixed;inset:0;background:rgba(4,12,24,.72);backdrop-filter:blur(3px);z-index:50;
+  display:flex;align-items:flex-end;justify-content:center;padding:0}
+#modal{background:var(--navy2);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:640px;
+  max-height:88vh;overflow-y:auto;padding:20px 20px 26px;animation:up .2s ease}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:760px){#modal-bg{align-items:center;padding:20px}#modal{border-radius:16px}}
+#modal h2{font-size:16px;margin-bottom:4px}
+#modal .x{float:right;background:none;border:0;color:var(--mut);font-size:22px;line-height:1}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.frow{grid-template-columns:1fr}}
+.m-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap}
+#toasts{position:fixed;bottom:calc(var(--nav-h) + 14px);left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--navy2);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;
+  padding:11px 14px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.45);animation:up .18s ease}
+.toast.ok{border-left-color:var(--ok)} .toast.bad{border-left-color:var(--bad)} .toast.warn{border-left-color:var(--warn)}
+
+/* ---------- login ---------- */
+#login{position:fixed;inset:0;z-index:100;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:20px}
+#login::before{content:'';position:absolute;inset:0;background:radial-gradient(800px 400px at 50% -10%,rgba(0,194,209,.12),transparent 60%)}
+.login-card{position:relative;width:100%;max-width:400px;background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:30px 26px}
+.login-card .brand{border:0;margin:0 0 6px;padding:0 0 8px;justify-content:center}
+.tagline{text-align:center;font-size:10px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;font-family:var(--disp);margin-bottom:18px}
+.mode-tabs{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:6px}
+.mode-tabs button{flex:1;background:none;border:0;color:var(--mut);padding:9px;font-size:12px;font-family:var(--disp);letter-spacing:.06em}
+.mode-tabs button.on{background:var(--cyan-dim);color:var(--cyan)}
+.login-note{font-size:11px;color:var(--dim);margin-top:14px;line-height:1.6;text-align:center}
+
+/* ---------- misc ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.insight{display:flex;gap:11px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12.5px}
+.insight .ic{font-size:16px;line-height:1.3}
+.insight b{font-family:var(--disp);letter-spacing:.03em}
+.insight small{color:var(--mut);display:block;margin-top:2px}
+.searchrow{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.searchrow input,.searchrow select{width:auto;flex:1;min-width:140px}
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--dim)}
+.sync-dot.on{background:var(--ok);box-shadow:0 0 8px rgba(46,212,122,.7)}
+.sync-dot.off{background:var(--warn)}
+.footer-brand{padding:26px 22px 12px;font-size:10.5px;color:var(--dim);letter-spacing:.06em}
+pre.code{background:#08182e;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:var(--mono);font-size:11.5px;overflow-x:auto;color:#9fd8de}
+
+/* ---------- mobile ---------- */
+@media(max-width:860px){
+  #rail{display:none}
+  #main{padding-bottom:calc(var(--nav-h) + 24px)}
+  #tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);background:rgba(11,31,58,.92);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);z-index:40;justify-content:space-around}
+  #tabbar button{flex:1;background:none;border:0;color:var(--mut);font-size:9.5px;font-family:var(--disp);
+    letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:9px}
+  #tabbar button svg{width:20px;height:20px}
+  #tabbar button.on{color:var(--cyan)}
+  .wrap{padding:14px}
+  #pulse .inner{padding:12px 14px 6px}
+  table{min-width:560px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand">
+      <svg class="hex" viewBox="0 0 40 40"><polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" fill="none" stroke="#00C2D1" stroke-width="2.4"/><polygon points="20,11 28,15.5 28,24.5 20,29 12,24.5 12,15.5" fill="#00C2D1" opacity=".85"/></svg>
+      <b>NEX<span>CITY</span><small>Smart City Management</small></b>
+    </div>
+    <div class="tagline">Precision · Scale · Control</div>
+    <div class="mode-tabs">
+      <button id="mtab-cloud" class="on" onclick="UI.loginMode('cloud')">☁ Cloud (Sheets)</button>
+      <button id="mtab-local" onclick="UI.loginMode('local')">⬇ Local (Offline)</button>
+    </div>
+    <div id="login-cloud">
+      <label>API Endpoint (Apps Script Web App URL)</label>
+      <input id="li-api" placeholder="https://script.google.com/macros/s/…/exec">
+      <label>Username</label><input id="li-user" autocomplete="username" placeholder="admin">
+      <label>Password</label><input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <div id="login-local" class="hide">
+      <label>Workspace PIN</label>
+      <input id="li-pin" type="password" inputmode="numeric" placeholder="First entry sets your PIN">
+      <div class="login-note">Local mode runs fully offline on this device (IndexedDB). Import / export Excel workbooks from Settings.</div>
+    </div>
+    <div style="margin-top:18px"><button class="btn" style="width:100%" onclick="Auth.login()">Sign in →</button></div>
+    <div id="li-err" class="login-note" style="color:var(--bad)"></div>
+    <div class="login-note">Developed by <b>NEXARCH</b>, Powered by <b>CYRABELL</b></div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="hide">
+  <nav id="rail">
+    <div class="brand">
+      <svg class="hex" viewBox="0 0 40 40"><polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" fill="none" stroke="#00C2D1" stroke-width="2.4"/><polygon points="20,11 28,15.5 28,24.5 20,29 12,24.5 12,15.5" fill="#00C2D1" opacity=".85"/></svg>
+      <b>NEX<span>CITY</span><small>Command Console</small></b>
+    </div>
+    <div id="rail-nav"></div>
+    <div class="rail-foot">
+      <span class="sync-dot" id="sync-dot"></span><span id="sync-lbl">offline</span><br>
+      <span id="who" class="mono"></span><br>
+      NEXARCH Systems Engineering<br>Powered by CYRABELL · v1.0.0<br>
+      <a href="#" onclick="Auth.logout();return false" style="color:var(--mut)">Sign out</a>
+    </div>
+  </nav>
+
+  <div id="main">
+    <header id="pulse">
+      <div id="scan"></div>
+      <div class="inner">
+        <div>
+          <h1 id="pulse-title">CITY <em>PULSE</em></h1>
+          <div class="sub" id="pulse-sub">Live operational overview</div>
+        </div>
+        <div id="ticker"></div>
+      </div>
+      <svg id="skyline" viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,56 L0,38 40,38 40,26 78,26 78,44 120,44 120,18 150,18 150,34 200,34 200,42 240,42 240,12 268,12 268,30 320,30 320,46 370,46 370,24 410,24 410,38 470,38 470,8 496,8 496,28 550,28 550,42 610,42 610,20 650,20 650,36 710,36 710,44 760,44 760,16 792,16 792,32 850,32 850,46 910,46 910,26 950,26 950,40 1010,40 1010,10 1040,10 1040,30 1100,30 1100,44 1160,44 1160,34 1200,34 1200,56 Z"
+          fill="#0E2748" stroke="rgba(0,194,209,.25)" stroke-width="1"/>
+        <g id="beacons"></g>
+      </svg>
+    </header>
+    <div class="wrap" id="view"></div>
+    <div class="footer-brand">NEXCITY · Developed by NEXARCH, Powered by CYRABELL · Precision. Scale. Control.</div>
+  </div>
+
+  <nav id="tabbar"></nav>
+</div>
+
+<div id="modal-bg" class="hide"><div id="modal"></div></div>
+<div id="toasts"></div>
+
+<script>
+/* ======================================================================
+   NEXCITY · Smart City Management — Developed by NEXARCH, Powered by CYRABELL
+   Single-file app · Google Sheets/Apps Script backend · offline-first IndexedDB
+   ====================================================================== */
+
+/* ---------------- CONFIG (config-driven: edit to re-vertical) ---------------- */
+const NEX = {
+  app:'NEXCITY', ver:'1.0.0', city:'Iligan City',
+  districts:['Poblacion','Tibanga','Pala-o','Hinaplanon','Tubod','Suarez','Buru-un','Maria Cristina'],
+  ticketCategories:['Water Supply','Power Outage','Road & Bridges','Waste Collection','Streetlights','Drainage & Flooding','Traffic Signals','Public Safety','Parks & Facilities','Others'],
+  sensorTypes:['water-flow','water-level','power-load','air-quality','traffic-count','flood-gauge','noise','waste-fill'],
+  assetTypes:['Pump Station','Substation','Traffic Signal','Streetlight Circuit','Drainage Line','Bridge','CCTV','Water Tank','Transfer Station'],
+  incidentTypes:['Fire','Flood','Accident','Medical','Crime','Landslide','Utility Failure'],
+  permitTypes:['Business Permit','Building Permit','Occupancy','Sanitary','Excavation','Special Event'],
+  roles:{admin:3, operator:2, viewer:1},
+  slaHours:{Low:96, Medium:48, High:24, Critical:4},
+  stores:['Tickets','Assets','Sensors','Readings','Incidents','Permits','Notifications','Connectors','Districts','Users','Config','AuditLog'],
+  modules:[
+    {id:'dashboard', label:'Dashboard', role:'viewer', icon:'M3 13h6V3H3zm0 8h6v-6H3zm8 0h10V11H11zm0-18v6h10V3z'},
+    {id:'services',  label:'Citizen 311', role:'viewer', icon:'M4 4h16v12H7l-3 3zM8 8h8M8 11h5'},
+    {id:'sensors',   label:'IoT Grid', role:'viewer', icon:'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18'},
+    {id:'assets',    label:'Assets', role:'viewer', icon:'M4 21V9l8-6 8 6v12h-6v-7h-4v7z'},
+    {id:'incidents', label:'Safety', role:'viewer', icon:'M12 3l9 16H3zM12 10v4m0 3h.01'},
+    {id:'permits',   label:'Permits', role:'viewer', icon:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4'},
+    {id:'notify',    label:'Notify', role:'operator', icon:'M12 3a6 6 0 016 6v4l2 3H4l2-3V9a6 6 0 016-6zM10 20a2 2 0 004 0'},
+    {id:'connect',   label:'Connectors', role:'admin', icon:'M9 12a3 3 0 106 0 3 3 0 00-6 0zM3 12h3m12 0h3M12 3v3m0 12v3'},
+    {id:'ai',        label:'AI Overwatch', role:'viewer', icon:'M12 2a4 4 0 014 4c2 0 4 2 4 4s-1 3-2 4c1 1 1 3-1 4-1 2-3 2-5 1-2 1-4 1-5-1-2-1-2-3-1-4-1-1-2-2-2-4s2-4 4-4a4 4 0 014-4z'},
+    {id:'settings',  label:'Settings', role:'viewer', icon:'M12 8a4 4 0 100 8 4 4 0 000-8zm8 4l2-1-1-3-2 .3a7 7 0 00-1.5-1.5L18 4l-3-1-1 2a7 7 0 00-2 0L11 3 8 4l.5 2.8A7 7 0 007 8.3L4.7 8l-1 3 2 1-2 1 1 3 2.3-.3a7 7 0 001.5 1.5L8 20l3 1 1-2a7 7 0 002 0l1 2 3-1-.5-2.8a7 7 0 001.5-1.5l2.3.3 1-3z'}
+  ],
+  notifyChannels:[
+    {id:'email',            label:'Email',     hint:'Sent by Apps Script MailApp'},
+    {id:'sms',              label:'SMS · Semaphore', hint:'Philippine networks (Globe/Smart/DITO)'},
+    {id:'webhook:messenger',label:'Messenger', hint:'FB Send API via connector'},
+    {id:'webhook:whatsapp', label:'WhatsApp',  hint:'WhatsApp Cloud API via connector'},
+    {id:'webhook:viber',    label:'Viber',     hint:'Viber Bot API via connector'}
+  ]
+};
+
+/* ---------------- STATE ---------------- */
+const S = {
+  mode:null, api:'', token:'', user:null, view:'dashboard',
+  data:{}, online:navigator.onLine, aiProxy:localStorage.getItem('nex_ai_proxy')||''
+};
+NEX.stores.forEach(k=>S.data[k]=[]);
+
+/* ---------------- UTIL ---------------- */
+const $ = s=>document.querySelector(s);
+const uid = ()=>crypto.randomUUID();
+const nowISO = ()=>new Date().toISOString();
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD = s=>{ if(!s) return '—'; const d=new Date(s); return isNaN(d)?String(s):d.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}); };
+const ago = s=>{ const m=(Date.now()-new Date(s))/60000; if(m<1)return 'now'; if(m<60)return Math.floor(m)+'m'; if(m<1440)return Math.floor(m/60)+'h'; return Math.floor(m/1440)+'d'; };
+const refNo = p=>p+'-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+async function sha256(s){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function toast(msg,type){ const t=document.createElement('div'); t.className='toast '+(type||''); t.textContent=msg; $('#toasts').appendChild(t); setTimeout(()=>t.remove(),4200); }
+function roleAtLeast(r){ return (NEX.roles[S.user?.role]||0) >= (NEX.roles[r]||0); }
+
+/* ---------------- INDEXEDDB (offline-first) ---------------- */
+const DB = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{
+    const rq = indexedDB.open('nexcity',2);
+    rq.onupgradeneeded = e=>{
+      const d = e.target.result;
+      NEX.stores.concat(['outbox','meta']).forEach(n=>{ if(!d.objectStoreNames.contains(n)) d.createObjectStore(n,{keyPath: n==='meta'?'key':'id'}); });
+    };
+    rq.onsuccess = e=>{ DB.db=e.target.result; res(); };
+    rq.onerror = ()=>rej(rq.error);
+  });},
+  tx(n,mode){ return DB.db.transaction(n,mode||'readonly').objectStore(n); },
+  all(n){ return new Promise(res=>{ const r=DB.tx(n).getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); }); },
+  put(n,o){ return new Promise(res=>{ const r=DB.tx(n,'readwrite').put(o); r.onsuccess=()=>res(); r.onerror=()=>res(); }); },
+  del(n,id){ return new Promise(res=>{ const r=DB.tx(n,'readwrite').delete(id); r.onsuccess=()=>res(); r.onerror=()=>res(); }); },
+  clear(n){ return new Promise(res=>{ const r=DB.tx(n,'readwrite').clear(); r.onsuccess=()=>res(); r.onerror=()=>res(); }); },
+  meta(k,v){ if(v===undefined) return new Promise(res=>{ const r=DB.tx('meta').get(k); r.onsuccess=()=>res(r.result?.value); r.onerror=()=>res(undefined); }); return DB.put('meta',{key:k,value:v}); }
+};
+
+/* ---------------- API (Apps Script) ---------------- */
+const API = {
+  async call(payload){
+    payload.token = S.token;
+    const res = await fetch(S.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const j = await res.json();
+    if(j && j.error==='AUTH_REQUIRED'){ toast('Session expired — sign in again','warn'); Auth.logout(); throw new Error('auth'); }
+    return j;
+  }
+};
+
+/* ---------------- DATA LAYER (local write-through + outbox sync) ---------------- */
+const Data = {
+  async load(store){ S.data[store] = await DB.all(store); return S.data[store]; },
+  async loadAll(){ for(const s of NEX.stores) await Data.load(s); },
+  async save(store, rec, isNew){
+    rec.id = rec.id || uid();
+    if(isNew && !rec.created) rec.created = nowISO();
+    rec.updated = nowISO();
+    await DB.put(store, rec);
+    const i = S.data[store].findIndex(r=>r.id===rec.id);
+    if(i>=0) S.data[store][i]=rec; else S.data[store].push(rec);
+    if(S.mode==='cloud') await Data.queue({action:isNew?'create':'update', sheet:store, id:rec.id, record:rec});
+    return rec;
+  },
+  async remove(store, id){
+    await DB.del(store,id);
+    S.data[store] = S.data[store].filter(r=>r.id!==id);
+    if(S.mode==='cloud') await Data.queue({action:'delete', sheet:store, id});
+  },
+  async queue(op){ op.qid=uid(); op.ts=nowISO(); await DB.put('outbox',{id:op.qid,...op}); Sync.push(); },
+  find(store,id){ return S.data[store].find(r=>r.id===id); }
+};
+
+/* ---------------- SYNC ENGINE ---------------- */
+const Sync = {
+  busy:false,
+  setDot(on,label){ const d=$('#sync-dot'); if(!d) return; d.className='sync-dot '+(on?'on':'off'); $('#sync-lbl').textContent=label; },
+  async push(){
+    if(S.mode!=='cloud'||Sync.busy||!navigator.onLine) return;
+    Sync.busy=true;
+    try{
+      const ops = await DB.all('outbox');
+      for(const op of ops){
+        const j = await API.call({action:op.action, sheet:op.sheet, id:op.id, record:op.record});
+        if(j.ok || j.error==='UNKNOWN_SHEET') await DB.del('outbox',op.id);
+      }
+      Sync.setDot(true,'synced '+new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}));
+    }catch(e){ Sync.setDot(false,'sync pending'); }
+    Sync.busy=false;
+  },
+  async pull(){
+    if(S.mode!=='cloud'||!navigator.onLine) return;
+    try{
+      for(const st of NEX.stores){
+        const j = await API.call({action:'list', sheet:st});
+        if(j.ok){
+          await DB.clear(st);
+          for(const r of j.rows) await DB.put(st,r);
+          S.data[st]=j.rows;
+        }
+      }
+      Sync.setDot(true,'synced');
+      toast('Cloud data pulled ✓','ok');
+      UI.render();
+    }catch(e){ toast('Pull failed: '+e.message,'bad'); }
+  }
+};
+setInterval(()=>Sync.push(), 30000);
+addEventListener('online', ()=>{ S.online=true; Sync.push(); });
+addEventListener('offline',()=>{ S.online=false; Sync.setDot(false,'offline'); });
+
+/* ---------------- AUTH ---------------- */
+const Auth = {
+  async login(){
+    const mode = $('#mtab-cloud').classList.contains('on') ? 'cloud':'local';
+    $('#li-err').textContent='';
+    try{
+      if(mode==='cloud'){
+        const api=$('#li-api').value.trim(), u=$('#li-user').value.trim(), p=$('#li-pass').value;
+        if(!api||!u||!p) throw new Error('Enter API URL, username & password.');
+        S.api=api;
+        const res = await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',username:u,password:p})});
+        const j = await res.json();
+        if(!j.ok) throw new Error(j.error==='INVALID_CREDENTIALS'?'Invalid username or password.':j.error);
+        S.mode='cloud'; S.token=j.token; S.user=j.user;
+        localStorage.setItem('nex_api',api);
+        await DB.meta('session',{mode:'cloud',api,token:j.token,user:j.user,expires:j.expires});
+        await Sync.pull();
+      }else{
+        const pin=$('#li-pin').value;
+        if(!pin||pin.length<4) throw new Error('PIN must be at least 4 digits.');
+        const saved = await DB.meta('localPin');
+        const h = await sha256('nexcity::'+pin);
+        if(!saved){ await DB.meta('localPin',h); toast('Workspace PIN set ✓','ok'); }
+        else if(saved!==h) throw new Error('Incorrect PIN.');
+        S.mode='local'; S.user={id:'local',username:'local-admin',name:'Local Administrator',role:'admin',district:'ALL'};
+        await DB.meta('session',{mode:'local',user:S.user});
+        if(!(await DB.all('Districts')).length) await Seed.demo();
+      }
+      await Data.loadAll();
+      Auth.enter();
+    }catch(e){ $('#li-err').textContent='⚠ '+e.message; }
+  },
+  async resume(){
+    const s = await DB.meta('session');
+    if(!s) return false;
+    if(s.mode==='cloud'){
+      if(s.expires && new Date(s.expires)<new Date()) return false;
+      S.mode='cloud'; S.api=s.api; S.token=s.token; S.user=s.user;
+    }else{ S.mode='local'; S.user=s.user; }
+    await Data.loadAll();
+    Auth.enter();
+    return true;
+  },
+  enter(){
+    $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+    $('#who').textContent = S.user.name+' · '+S.user.role+(S.mode==='local'?' · LOCAL':'');
+    Sync.setDot(S.mode==='cloud'&&navigator.onLine, S.mode==='cloud'?(navigator.onLine?'connected':'offline'):'local mode');
+    UI.buildNav(); UI.go('dashboard');
+    if(S.mode==='cloud') Sync.push();
+  },
+  async logout(){
+    if(S.mode==='cloud'&&S.token){ try{ await API.call({action:'logout'}); }catch(e){} }
+    await DB.meta('session',null);
+    location.reload();
+  }
+};
+
+/* ---------------- CHARTS (zero-library canvas) ---------------- */
+const Chart = {
+  prep(cv){ const dpr=devicePixelRatio||1, r=cv.getBoundingClientRect();
+    cv.width=r.width*dpr; cv.height=(r.height||190)*dpr;
+    const c=cv.getContext('2d'); c.scale(dpr,dpr);
+    return {c,w:r.width,h:r.height||190};
+  },
+  line(cv,labels,series,opts={}){
+    const {c,w,h}=Chart.prep(cv); const P={l:38,r:10,t:12,b:22};
+    const all=series.flatMap(s=>s.data).filter(v=>isFinite(v));
+    let mn=Math.min(...all,0), mx=Math.max(...all,1); if(mx===mn)mx=mn+1;
+    const X=i=>P.l+(w-P.l-P.r)*(i/Math.max(labels.length-1,1));
+    const Y=v=>h-P.b-(h-P.t-P.b)*((v-mn)/(mx-mn));
+    c.strokeStyle='rgba(140,163,186,.15)'; c.fillStyle='#8CA3BA'; c.font='10px JetBrains Mono';
+    for(let g=0;g<=3;g++){ const v=mn+(mx-mn)*g/3, y=Y(v);
+      c.beginPath();c.moveTo(P.l,y);c.lineTo(w-P.r,y);c.stroke();
+      c.fillText(Math.round(v),4,y+3);
+    }
+    const step=Math.ceil(labels.length/6);
+    labels.forEach((l,i)=>{ if(i%step===0) c.fillText(String(l).slice(0,6),X(i)-10,h-6); });
+    series.forEach(s=>{
+      c.strokeStyle=s.color||'#00C2D1'; c.lineWidth=2; c.beginPath();
+      s.data.forEach((v,i)=>{ if(!isFinite(v))return; i===0?c.moveTo(X(i),Y(v)):c.lineTo(X(i),Y(v)); });
+      c.stroke();
+      if(s.fill){ c.lineTo(X(s.data.length-1),h-P.b); c.lineTo(X(0),h-P.b); c.closePath();
+        c.fillStyle=(s.color||'#00C2D1')+'22'; c.fill(); }
+      if(s.dashFrom!=null){ c.setLineDash([4,4]); c.strokeStyle=s.color||'#F5A623'; c.beginPath();
+        for(let i=s.dashFrom;i<s.data.length;i++){ const v=s.data[i]; if(!isFinite(v))continue; i===s.dashFrom?c.moveTo(X(i),Y(v)):c.lineTo(X(i),Y(v)); }
+        c.stroke(); c.setLineDash([]); }
+    });
+  },
+  bars(cv,labels,data,colors){
+    const {c,w,h}=Chart.prep(cv); const P={l:30,r:8,t:10,b:40};
+    const mx=Math.max(...data,1), bw=(w-P.l-P.r)/labels.length;
+    c.fillStyle='#8CA3BA'; c.font='9.5px JetBrains Mono';
+    labels.forEach((l,i)=>{
+      const bh=(h-P.t-P.b)*(data[i]/mx), x=P.l+i*bw+bw*0.18;
+      c.fillStyle=colors?.[i]||'#00C2D1';
+      c.beginPath(); c.roundRect(x,h-P.b-bh,bw*0.64,bh,[4,4,0,0]); c.fill();
+      c.fillStyle='#8CA3BA';
+      c.save(); c.translate(P.l+i*bw+bw/2, h-P.b+10); c.rotate(-0.5);
+      c.textAlign='right'; c.fillText(String(l).slice(0,9),0,0); c.restore();
+      c.fillStyle='#E9F2FA'; c.textAlign='center'; c.fillText(data[i],P.l+i*bw+bw/2,h-P.b-bh-4); c.textAlign='left';
+    });
+  },
+  donut(cv,items){
+    const {c,w,h}=Chart.prep(cv);
+    const cx=w*0.32, cy=h/2, R=Math.min(w,h)/2-14, r=R*0.62;
+    const total=items.reduce((a,b)=>a+b.v,0)||1; let a0=-Math.PI/2;
+    items.forEach(it=>{ const a1=a0+2*Math.PI*it.v/total;
+      c.beginPath(); c.arc(cx,cy,R,a0,a1); c.arc(cx,cy,r,a1,a0,true); c.closePath();
+      c.fillStyle=it.color; c.fill(); a0=a1;
+    });
+    c.fillStyle='#E9F2FA'; c.font='600 18px JetBrains Mono'; c.textAlign='center';
+    c.fillText(total, cx, cy+6); c.textAlign='left';
+    c.font='11px Inter';
+    items.forEach((it,i)=>{ const y=cy-(items.length*18)/2+i*18+8;
+      c.fillStyle=it.color; c.fillRect(w*0.60,y-8,10,10);
+      c.fillStyle='#8CA3BA'; c.fillText(it.k+' — '+it.v, w*0.60+16, y+1);
+    });
+  }
+};
+
+/* ---------------- AI / ML ENGINE (client-side, zero API cost) ---------------- */
+const AI = {
+  // Naive-Bayes-style keyword priority classifier for 311 tickets
+  lex:{
+    Critical:['fire','explosion','collapse','electrocut','flood','drowning','gas leak','live wire','burst','emergency','casualty','injured','trapped'],
+    High:['outage','no water','no power','blackout','overflow','blocked','sinkhole','fallen','leak','accident','broken main','sewage'],
+    Medium:['intermittent','low pressure','pothole','garbage','uncollected','flicker','clogged','damaged','noise','stray'],
+    Low:['request','inquiry','suggestion','follow up','schedule','certificate','permit','information']
+  },
+  classify(text){
+    const t=String(text).toLowerCase(); const score={Critical:0,High:0,Medium:0,Low:0};
+    for(const p in AI.lex) AI.lex[p].forEach(k=>{ if(t.includes(k)) score[p]+= p==='Critical'?3:p==='High'?2:1; });
+    const best=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
+    return best[1]>0?best[0]:'Medium';
+  },
+  // rolling z-score anomaly detection on sensor readings
+  anomalies(readings, thresh=2.2){
+    if(readings.length<8) return [];
+    const vals=readings.map(r=>Number(r.value));
+    const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+    const sd=Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2,0)/vals.length)||1;
+    return readings.filter((r,i)=>Math.abs((vals[i]-mean)/sd)>thresh)
+      .map(r=>({...r, z:((Number(r.value)-mean)/sd).toFixed(2)}));
+  },
+  // linear regression forecast (least squares) → next n points
+  forecast(vals, n=7){
+    const m=vals.length; if(m<3) return Array(n).fill(vals[m-1]||0);
+    const xs=vals.map((_,i)=>i);
+    const sx=xs.reduce((a,b)=>a+b,0), sy=vals.reduce((a,b)=>a+b,0);
+    const sxy=xs.reduce((a,x,i)=>a+x*vals[i],0), sxx=xs.reduce((a,x)=>a+x*x,0);
+    const b=(m*sxy-sx*sy)/(m*sxx-sx*sx||1), a=(sy-b*sx)/m;
+    return Array.from({length:n},(_,i)=>Math.max(0,a+b*(m+i)));
+  },
+  ewma(vals,alpha=0.3){ let e=vals[0]||0; vals.forEach(v=>e=alpha*v+(1-alpha)*e); return e; },
+  // Overwatch: scans all city data and emits insight cards
+  overwatch(){
+    const out=[]; const T=S.data.Tickets, Sn=S.data.Sensors, I=S.data.Incidents, A=S.data.Assets;
+    const open=x=>!['resolved','closed','cancelled'].includes(String(x.status).toLowerCase());
+    // SLA risk
+    T.filter(open).forEach(t=>{
+      const sla=Number(t.slaHours||NEX.slaHours[t.priority]||48);
+      const hrs=(Date.now()-new Date(t.created))/3.6e6;
+      if(hrs>sla) out.push({ic:'🚨',lvl:'bad',b:'SLA breached — '+t.ref,s:t.title+' · '+t.district+' · '+Math.floor(hrs)+'h open (SLA '+sla+'h)'});
+      else if(hrs>sla*0.75) out.push({ic:'⏳',lvl:'warn',b:'SLA risk — '+t.ref,s:t.title+' · '+Math.floor(sla-hrs)+'h left'});
+    });
+    // district hotspot
+    const byD={}; T.filter(open).forEach(t=>byD[t.district]=(byD[t.district]||0)+1);
+    const hot=Object.entries(byD).sort((a,b)=>b[1]-a[1])[0];
+    if(hot&&hot[1]>=3) out.push({ic:'📍',lvl:'warn',b:'Hotspot: '+hot[0],s:hot[1]+' open service tickets concentrated in one district — consider deploying a field team.'});
+    // sensor anomalies + threshold alerts
+    Sn.forEach(sn=>{
+      const rd=S.data.Readings.filter(r=>r.sensorId===sn.id).slice(-40);
+      const an=AI.anomalies(rd);
+      if(an.length) out.push({ic:'📈',lvl:'warn',b:'Anomaly: '+sn.name,s:an.length+' abnormal reading(s), latest z-score '+an[an.length-1].z+' ('+sn.type+')'});
+      const v=Number(sn.lastValue);
+      if(isFinite(v)&&sn.critHigh!==''&&v>=Number(sn.critHigh)) out.push({ic:'🔴',lvl:'bad',b:'Critical high: '+sn.name,s:v+' '+sn.unit+' ≥ '+sn.critHigh+' · '+sn.district});
+      else if(isFinite(v)&&sn.critLow!==''&&sn.critLow!==undefined&&v<=Number(sn.critLow)) out.push({ic:'🔵',lvl:'bad',b:'Critical low: '+sn.name,s:v+' '+sn.unit+' ≤ '+sn.critLow+' · '+sn.district});
+    });
+    // asset maintenance due
+    A.forEach(a=>{ if(a.nextMaintenance && new Date(a.nextMaintenance)<new Date())
+      out.push({ic:'🔧',lvl:'warn',b:'Maintenance overdue: '+a.name,s:(a.type||'')+' · '+a.district+' · due '+String(a.nextMaintenance).slice(0,10)}); });
+    // incident load
+    const oi=I.filter(open).length;
+    if(oi>=3) out.push({ic:'🛟',lvl:'bad',b:oi+' active safety incidents',s:'Elevated emergency load — verify responder coverage across districts.'});
+    // demand forecast headline
+    const days=AI.ticketSeries(14).counts, fc=AI.forecast(days,3);
+    if(fc[0]>AI.ewma(days)*1.3) out.push({ic:'🔮',lvl:'warn',b:'Rising service demand',s:'Model projects ~'+Math.round(fc[0])+' tickets/day (vs '+AI.ewma(days).toFixed(1)+' avg). Pre-position crews.'});
+    if(!out.length) out.push({ic:'✅',lvl:'ok',b:'All systems nominal',s:'No SLA risks, anomalies, or threshold breaches detected across '+Sn.length+' sensors and '+T.length+' tickets.'});
+    return out;
+  },
+  ticketSeries(days=14){
+    const labels=[],counts=[];
+    for(let i=days-1;i>=0;i--){
+      const d=new Date(Date.now()-i*864e5), key=d.toISOString().slice(0,10);
+      labels.push(d.toLocaleDateString('en-PH',{month:'short',day:'numeric'}));
+      counts.push(S.data.Tickets.filter(t=>String(t.created).slice(0,10)===key).length);
+    }
+    return {labels,counts};
+  },
+  // Optional Claude escalation via server-side proxy (Cloudflare Worker keeps key off-client)
+  async escalate(question){
+    if(!S.aiProxy) throw new Error('No AI proxy configured (Settings → AI Escalation Proxy).');
+    const ctx={ city:NEX.city, stats:{
+      openTickets:S.data.Tickets.filter(t=>!['resolved','closed'].includes(t.status)).length,
+      sensorsAlert:S.data.Sensors.filter(s=>['alert','critical'].includes(s.status)).length,
+      openIncidents:S.data.Incidents.filter(i=>i.status!=='closed').length },
+      insights:AI.overwatch().slice(0,8).map(i=>i.b+': '+i.s) };
+    const r=await fetch(S.aiProxy,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question, context:ctx})});
+    const j=await r.json();
+    return j.answer||j.text||JSON.stringify(j);
+  }
+};
+
+/* ---------------- UI CORE ---------------- */
+const UI = {
+  loginMode(m){ $('#mtab-cloud').classList.toggle('on',m==='cloud'); $('#mtab-local').classList.toggle('on',m==='local');
+    $('#login-cloud').classList.toggle('hide',m!=='cloud'); $('#login-local').classList.toggle('hide',m!=='local'); },
+  buildNav(){
+    const mods=NEX.modules.filter(m=>roleAtLeast(m.role));
+    $('#rail-nav').innerHTML = mods.map(m=>
+      `<button class="nav-btn" id="nb-${m.id}" onclick="UI.go('${m.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${m.icon}"/></svg>${m.label}</button>`).join('');
+    const tabs=mods.filter(m=>['dashboard','services','sensors','ai','settings'].includes(m.id));
+    $('#tabbar').innerHTML = tabs.map(m=>
+      `<button id="tb-${m.id}" onclick="UI.go('${m.id}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${m.icon}"/></svg>${m.label}</button>`).join('');
+  },
+  go(v){ S.view=v;
+    document.querySelectorAll('.nav-btn,#tabbar button').forEach(b=>b.classList.remove('on'));
+    $('#nb-'+v)?.classList.add('on'); $('#tb-'+v)?.classList.add('on');
+    UI.render(); scrollTo(0,0);
+  },
+  render(){
+    UI.pulse();
+    const V=Views[S.view]; $('#view').innerHTML = V ? V.html() : '<div class="empty">Module not found</div>';
+    V?.after?.();
+  },
+  pulse(){
+    const open=x=>!['resolved','closed','cancelled'].includes(String(x.status).toLowerCase());
+    const t=S.data.Tickets.filter(open).length, i=S.data.Incidents.filter(open).length;
+    const sa=S.data.Sensors.filter(s=>['alert','critical'].includes(s.status)).length;
+    $('#ticker').innerHTML =
+      `<div class="t"><b>${t}</b><small>Open 311</small></div>
+       <div class="t"><b style="color:${i?'var(--bad)':'var(--ok)'}">${i}</b><small>Incidents</small></div>
+       <div class="t"><b style="color:${sa?'var(--warn)':'var(--ok)'}">${sa}</b><small>Sensor alerts</small></div>
+       <div class="t"><b>${S.data.Sensors.length}</b><small>IoT nodes</small></div>`;
+    $('#pulse-sub').textContent = NEX.city+' · '+(S.mode==='cloud'?'Cloud-synced':'Local workspace')+' · '+new Date().toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'});
+    // district beacons on skyline
+    const g=$('#beacons'); if(!g) return;
+    g.innerHTML = NEX.districts.map((d,ix)=>{
+      const x=80+ix*(1050/NEX.districts.length);
+      const dt=S.data.Tickets.filter(tk=>open(tk)&&tk.district===d).length
+             + S.data.Incidents.filter(ic=>open(ic)&&ic.district===d).length*2
+             + S.data.Sensors.filter(sn=>sn.district===d&&['alert','critical'].includes(sn.status)).length*2;
+      const col = dt>=4?'#FF5A5F':dt>=1?'#F5A623':'#2ED47A';
+      return `<g class="beacon" style="animation-delay:${(ix*0.3).toFixed(1)}s"><circle cx="${x}" cy="10" r="3.2" fill="${col}"/><line x1="${x}" y1="13" x2="${x}" y2="50" stroke="${col}" stroke-opacity=".35" stroke-width="1"/><title>${d}: load ${dt}</title></g>`;
+    }).join('');
+  },
+  modal(html){ $('#modal').innerHTML='<button class="x" onclick="UI.close()">×</button>'+html; $('#modal-bg').classList.remove('hide'); },
+  close(){ $('#modal-bg').classList.add('hide'); }
+};
+$('#modal-bg')?.addEventListener('click',e=>{ if(e.target.id==='modal-bg') UI.close(); });
+
+/* form helpers */
+function F(id,label,type,val,extra){ 
+  if(type==='select') return `<div><label>${label}</label><select id="f-${id}">${extra.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  if(type==='textarea') return `<div style="grid-column:1/-1"><label>${label}</label><textarea id="f-${id}" rows="3">${esc(val||'')}</textarea></div>`;
+  return `<div><label>${label}</label><input id="f-${id}" type="${type||'text'}" value="${esc(val||'')}" ${extra||''}></div>`;
+}
+const fv = id=>$('#f-'+id)?.value?.trim()||'';
+
+/* generic status chip */
+function chip(v){
+  const s=String(v||'').toLowerCase();
+  const cls = ['resolved','closed','operational','issued','active','sent','ok','normal'].some(k=>s.includes(k))?'ok'
+    : ['critical','breach','failed','down','emergency'].some(k=>s.includes(k))?'bd'
+    : ['progress','pending','alert','review','dispatched','warning','maintenance'].some(k=>s.includes(k))?'wn':'cy';
+  return `<span class="chip ${cls}">${esc(v||'—')}</span>`;
+}
+
+/* ---------------- VIEWS ---------------- */
+const Views = {
+
+/* ===== DASHBOARD ===== */
+dashboard:{
+  html(){
+    const open=x=>!['resolved','closed','cancelled'].includes(String(x.status).toLowerCase());
+    const T=S.data.Tickets, res=T.filter(t=>!open(t));
+    const resRate=T.length?Math.round(res.length/T.length*100):100;
+    const permitsQ=S.data.Permits.filter(p=>['pending','review'].includes(String(p.status).toLowerCase())).length;
+    return `
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="card kpi"><div class="v cy">${T.filter(open).length}</div><div class="l">Open 311 tickets</div><div class="d">${T.length} lifetime</div></div>
+      <div class="card kpi"><div class="v ${resRate>=80?'ok':resRate>=50?'wn':'bd'}">${resRate}%</div><div class="l">Resolution rate</div><div class="d">${res.length} resolved</div></div>
+      <div class="card kpi"><div class="v ${S.data.Incidents.filter(open).length?'bd':'ok'}">${S.data.Incidents.filter(open).length}</div><div class="l">Active incidents</div><div class="d">${S.data.Incidents.length} recorded</div></div>
+      <div class="card kpi"><div class="v wn">${permitsQ}</div><div class="l">Permits in queue</div><div class="d">${S.data.Permits.length} applications</div></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="card"><h3>Service demand — 14 days + 3-day AI forecast <span class="chip cy">ML</span></h3><canvas class="ch" id="ch-demand"></canvas></div>
+      <div class="card"><h3>Open load by district</h3><canvas class="ch" id="ch-district"></canvas></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>Ticket status mix</h3><canvas class="ch" id="ch-donut"></canvas></div>
+      <div class="card"><h3>AI Overwatch — live insights <span class="chip cy">on-device ML</span></h3>
+        <div class="list" id="dash-insights"></div>
+        <div style="margin-top:10px"><button class="btn ghost sm" onclick="UI.go('ai')">Open AI Overwatch →</button></div>
+      </div>
+    </div>`;
+  },
+  after(){
+    const {labels,counts}=AI.ticketSeries(14);
+    const fc=AI.forecast(counts,3);
+    const flabels=labels.concat(['+1d','+2d','+3d']);
+    const hist=counts.concat([NaN,NaN,NaN]);
+    const fore=counts.map((_,i)=>i===counts.length-1?counts[i]:NaN).concat(fc.map(v=>+v.toFixed(1)));
+    Chart.line($('#ch-demand'),flabels,[
+      {data:hist,color:'#00C2D1',fill:true},
+      {data:fore,color:'#F5A623',dashFrom:counts.length-1}
+    ]);
+    const open=x=>!['resolved','closed','cancelled'].includes(String(x.status).toLowerCase());
+    const dvals=NEX.districts.map(d=>S.data.Tickets.filter(t=>open(t)&&t.district===d).length);
+    Chart.bars($('#ch-district'),NEX.districts,dvals,dvals.map(v=>v>=4?'#FF5A5F':v>=1?'#F5A623':'#2ED47A'));
+    const st={}; S.data.Tickets.forEach(t=>st[t.status||'new']=(st[t.status||'new']||0)+1);
+    const cols=['#00C2D1','#5B8DEF','#F5A623','#2ED47A','#FF5A5F','#8CA3BA'];
+    Chart.donut($('#ch-donut'),Object.entries(st).slice(0,6).map(([k,v],i)=>({k,v,color:cols[i%6]})));
+    $('#dash-insights').innerHTML = AI.overwatch().slice(0,5).map(i=>
+      `<div class="insight"><div class="ic">${i.ic}</div><div><b>${esc(i.b)}</b><small>${esc(i.s)}</small></div></div>`).join('');
+  }
+},
+
+/* ===== CITIZEN 311 / SERVICES ===== */
+services:{
+  html(){
+    return `<div class="bar-head"><h2>Citizen 311 · Service Requests</h2>
+      <div>${roleAtLeast('operator')?'<button class="btn" onclick="Views.services.edit()">＋ New ticket</button>':''}</div></div>
+    <div class="searchrow">
+      <input id="q-t" placeholder="Search ref / title / citizen…" oninput="Views.services.paint()">
+      <select id="q-td" onchange="Views.services.paint()"><option value="">All districts</option>${NEX.districts.map(d=>`<option>${d}</option>`).join('')}</select>
+      <select id="q-ts" onchange="Views.services.paint()"><option value="">All status</option><option>new</option><option>in-progress</option><option>dispatched</option><option>resolved</option><option>sla_breached</option></select>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Category</th><th>Title</th><th>District</th><th>Priority</th><th>Status</th><th>Age</th></tr></thead><tbody id="tb-t"></tbody></table></div>`;
+  },
+  after(){ Views.services.paint(); },
+  paint(){
+    const q=($('#q-t')?.value||'').toLowerCase(), d=$('#q-td')?.value||'', st=$('#q-ts')?.value||'';
+    const rows=S.data.Tickets.filter(t=>(!q||[t.ref,t.title,t.citizenName,t.description].join(' ').toLowerCase().includes(q))&&(!d||t.district===d)&&(!st||t.status===st))
+      .sort((a,b)=>new Date(b.created)-new Date(a.created));
+    $('#tb-t').innerHTML = rows.length?rows.map(t=>`<tr class="row" onclick="Views.services.edit('${t.id}')">
+      <td class="mono">${esc(t.ref)}</td><td>${esc(t.category)}</td><td>${esc(t.title)}</td><td>${esc(t.district)}</td>
+      <td>${chip(t.priority)}</td><td>${chip(t.status)}</td><td class="mono">${ago(t.created)}</td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No tickets match. Create one to begin.</div></td></tr>';
+  },
+  edit(id){
+    const t=id?Data.find('Tickets',id):{};
+    UI.modal(`<h2>${id?'Ticket '+esc(t.ref):'New service ticket'}</h2>
+      <div class="frow">
+        ${F('cat','Category','select',t.category||NEX.ticketCategories[0],NEX.ticketCategories)}
+        ${F('dis','District','select',t.district||NEX.districts[0],NEX.districts)}
+        ${F('title','Title','text',t.title)}
+        ${F('cit','Citizen name','text',t.citizenName)}
+        ${F('con','Citizen contact (09xx / email)','text',t.citizenContact)}
+        ${F('asg','Assigned to','text',t.assignedTo)}
+        ${F('desc','Description','textarea',t.description)}
+        ${F('pri','Priority','select',t.priority||'Medium',['Low','Medium','High','Critical'])}
+        ${F('sta','Status','select',t.status||'new',['new','in-progress','dispatched','resolved','closed','sla_breached'])}
+      </div>
+      <div class="insight" style="margin-top:12px"><div class="ic">🤖</div><div><b>AI priority suggestion</b><small id="ai-pri">Type a description — the on-device classifier will suggest a priority.</small></div></div>
+      <div class="m-actions">
+        ${id&&roleAtLeast('admin')?`<button class="btn bad sm" onclick="Views.services.del('${id}')">Delete</button>`:''}
+        ${id&&roleAtLeast('operator')?`<button class="btn ghost sm" onclick="Notify.compose('Ticket','${id}')">Notify citizen</button>`:''}
+        <button class="btn" onclick="Views.services.save('${id||''}')">Save ticket</button>
+      </div>`);
+    const sug=()=>{ const p=AI.classify(fv('title')+' '+fv('desc'));
+      $('#ai-pri').innerHTML='Suggested: <b style="color:var(--cyan)">'+p+'</b> (SLA '+NEX.slaHours[p]+'h) — <a href="#" onclick="document.querySelector(\'#f-pri\').value=\''+p+'\';return false">apply</a>'; };
+    $('#f-title').addEventListener('input',sug); $('#f-desc').addEventListener('input',sug); if(t.description)sug();
+  },
+  async save(id){
+    if(!fv('title')) return toast('Title is required','warn');
+    const rec=id?{...Data.find('Tickets',id)}:{ref:refNo('TKT')};
+    Object.assign(rec,{category:fv('cat'),district:fv('dis'),title:fv('title'),citizenName:fv('cit'),
+      citizenContact:fv('con'),assignedTo:fv('asg'),description:fv('desc'),priority:fv('pri'),status:fv('sta'),
+      slaHours:NEX.slaHours[fv('pri')]||48});
+    if(fv('sta')==='resolved'&&!rec.resolvedAt) rec.resolvedAt=nowISO();
+    await Data.save('Tickets',rec,!id);
+    UI.close(); toast('Ticket saved ✓','ok'); UI.render();
+  },
+  async del(id){ if(!confirm('Delete this ticket?'))return; await Data.remove('Tickets',id); UI.close(); UI.render(); toast('Ticket deleted','warn'); }
+},
+
+/* ===== IOT SENSOR GRID ===== */
+sensors:{
+  html(){
+    return `<div class="bar-head"><h2>IoT Grid · Telemetry</h2><div style="display:flex;gap:8px">
+      <button class="btn ghost sm" onclick="Views.sensors.simulate()">⟳ Simulate readings</button>
+      ${roleAtLeast('operator')?'<button class="btn" onclick="Views.sensors.edit()">＋ Sensor</button>':''}</div></div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="card"><h3>Trend — <span id="trend-name">select a sensor</span></h3><canvas class="ch" id="ch-sensor"></canvas></div>
+      <div class="card"><h3>Anomaly scan <span class="chip cy">z-score</span></h3><div class="list" id="anom-list"><div class="empty">Select a sensor row to scan its readings.</div></div></div>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>District</th><th>Last value</th><th>Status</th><th>Seen</th></tr></thead><tbody id="tb-s"></tbody></table></div>`;
+  },
+  after(){ Views.sensors.paint(); const first=S.data.Sensors[0]; if(first) Views.sensors.trend(first.id); },
+  paint(){
+    $('#tb-s').innerHTML = S.data.Sensors.length?S.data.Sensors.map(s=>`<tr class="row" onclick="Views.sensors.trend('${s.id}')">
+      <td class="mono">${esc(s.code)}</td><td>${esc(s.name)} <a href="#" onclick="event.stopPropagation();Views.sensors.edit('${s.id}');return false" style="font-size:11px">edit</a></td>
+      <td>${esc(s.type)}</td><td>${esc(s.district)}</td>
+      <td class="mono">${esc(s.lastValue||'—')} ${esc(s.unit||'')}</td><td>${chip(s.status||'normal')}</td>
+      <td class="mono">${s.lastSeen?ago(s.lastSeen):'—'}</td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No sensors yet — add one or load demo data in Settings.</div></td></tr>';
+  },
+  trend(id){
+    const s=Data.find('Sensors',id); if(!s)return;
+    const rd=S.data.Readings.filter(r=>r.sensorId===id).sort((a,b)=>new Date(a.ts)-new Date(b.ts)).slice(-40);
+    $('#trend-name').textContent=s.name+' ('+(s.unit||'')+')';
+    if(rd.length) Chart.line($('#ch-sensor'),rd.map(r=>new Date(r.ts).getHours()+'h'),[{data:rd.map(r=>Number(r.value)),color:'#00C2D1',fill:true}]);
+    const an=AI.anomalies(rd);
+    $('#anom-list').innerHTML = an.length?an.slice(-6).map(a=>
+      `<div class="insight"><div class="ic">📈</div><div><b>${a.value} ${esc(s.unit||'')} · z=${a.z}</b><small>${fmtD(a.ts)} — outside 2.2σ band</small></div></div>`).join('')
+      :'<div class="insight"><div class="ic">✅</div><div><b>No anomalies</b><small>'+rd.length+' readings within statistical norms.</small></div></div>';
+  },
+  edit(id){
+    const s=id?Data.find('Sensors',id):{};
+    UI.modal(`<h2>${id?'Edit sensor':'New sensor'}</h2><div class="frow">
+      ${F('code','Code','text',s.code||('SNS-'+Math.random().toString(36).slice(2,6).toUpperCase()))}
+      ${F('name','Name','text',s.name)}
+      ${F('type','Type','select',s.type||NEX.sensorTypes[0],NEX.sensorTypes)}
+      ${F('unit','Unit','text',s.unit||'')}
+      ${F('dis','District','select',s.district||NEX.districts[0],NEX.districts)}
+      ${F('wl','Warn low','number',s.warnLow)} ${F('wh','Warn high','number',s.warnHigh)}
+      ${F('cl','Critical low','number',s.critLow)} ${F('chh','Critical high','number',s.critHigh)}
+    </div><div class="m-actions">
+      ${id&&roleAtLeast('admin')?`<button class="btn bad sm" onclick="Data.remove('Sensors','${id}').then(()=>{UI.close();UI.render()})">Delete</button>`:''}
+      <button class="btn" onclick="Views.sensors.save('${id||''}')">Save sensor</button></div>`);
+  },
+  async save(id){
+    const rec=id?{...Data.find('Sensors',id)}:{status:'normal'};
+    Object.assign(rec,{code:fv('code'),name:fv('name'),type:fv('type'),unit:fv('unit'),district:fv('dis'),
+      warnLow:fv('wl'),warnHigh:fv('wh'),critLow:fv('cl'),critHigh:fv('chh')});
+    await Data.save('Sensors',rec,!id); UI.close(); UI.render(); toast('Sensor saved ✓','ok');
+  },
+  async simulate(){
+    for(const s of S.data.Sensors){
+      const base={'water-flow':120,'water-level':3.2,'power-load':64,'air-quality':45,'traffic-count':300,'flood-gauge':1.1,'noise':58,'waste-fill':52}[s.type]||50;
+      const v=+(base*(0.8+Math.random()*0.45)*(Math.random()<0.06?1.6:1)).toFixed(1);
+      await Data.save('Readings',{sensorId:s.id,value:v,ts:nowISO()},true);
+      let status='normal';
+      if(s.critHigh&&v>=+s.critHigh||s.critLow&&v<=+s.critLow) status='critical';
+      else if(s.warnHigh&&v>=+s.warnHigh||s.warnLow&&v<=+s.warnLow) status='alert';
+      await Data.save('Sensors',{...s,lastValue:v,lastSeen:nowISO(),status},false);
+    }
+    toast('Telemetry cycle ingested ✓','ok'); UI.render();
+  }
+},
+
+/* ===== ASSETS ===== */
+assets:{
+  html(){
+    return `<div class="bar-head"><h2>Infrastructure Assets</h2>
+      ${roleAtLeast('operator')?'<button class="btn" onclick="Views.assets.edit()">＋ Asset</button>':''}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>District</th><th>Health</th><th>Status</th><th>Next PM</th></tr></thead><tbody>
+    ${S.data.Assets.length?S.data.Assets.map(a=>`<tr class="row" onclick="Views.assets.edit('${a.id}')">
+      <td class="mono">${esc(a.code)}</td><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td>${esc(a.district)}</td>
+      <td class="mono">${esc(a.health||'—')}%</td><td>${chip(a.status)}</td>
+      <td class="mono" style="color:${a.nextMaintenance&&new Date(a.nextMaintenance)<new Date()?'var(--bad)':'var(--mut)'}">${a.nextMaintenance?String(a.nextMaintenance).slice(0,10):'—'}</td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No assets registered.</div></td></tr>'}</tbody></table></div>`;
+  },
+  edit(id){
+    const a=id?Data.find('Assets',id):{};
+    UI.modal(`<h2>${id?'Edit asset':'Register asset'}</h2><div class="frow">
+      ${F('code','Asset code','text',a.code||('AST-'+Math.random().toString(36).slice(2,6).toUpperCase()))}
+      ${F('name','Name','text',a.name)}
+      ${F('type','Type','select',a.type||NEX.assetTypes[0],NEX.assetTypes)}
+      ${F('dis','District','select',a.district||NEX.districts[0],NEX.districts)}
+      ${F('sta','Status','select',a.status||'operational',['operational','maintenance','degraded','down'])}
+      ${F('hp','Health %','number',a.health||95)}
+      ${F('lm','Last maintenance','date',a.lastMaintenance?String(a.lastMaintenance).slice(0,10):'')}
+      ${F('nm','Next maintenance','date',a.nextMaintenance?String(a.nextMaintenance).slice(0,10):'')}
+      ${F('lat','Latitude','text',a.lat)} ${F('lng','Longitude','text',a.lng)}
+      ${F('notes','Notes','textarea',a.notes)}
+    </div><div class="m-actions">
+      ${id&&roleAtLeast('admin')?`<button class="btn bad sm" onclick="Data.remove('Assets','${id}').then(()=>{UI.close();UI.render()})">Delete</button>`:''}
+      <button class="btn" onclick="Views.assets.save('${id||''}')">Save asset</button></div>`);
+  },
+  async save(id){
+    const rec=id?{...Data.find('Assets',id)}:{};
+    Object.assign(rec,{code:fv('code'),name:fv('name'),type:fv('type'),district:fv('dis'),status:fv('sta'),
+      health:fv('hp'),lastMaintenance:fv('lm'),nextMaintenance:fv('nm'),lat:fv('lat'),lng:fv('lng'),notes:fv('notes')});
+    await Data.save('Assets',rec,!id); UI.close(); UI.render(); toast('Asset saved ✓','ok');
+  }
+},
+
+/* ===== SAFETY INCIDENTS ===== */
+incidents:{
+  html(){
+    return `<div class="bar-head"><h2>Public Safety · Incidents</h2>
+      ${roleAtLeast('operator')?'<button class="btn" onclick="Views.incidents.edit()">＋ Log incident</button>':''}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Type</th><th>Severity</th><th>District</th><th>Location</th><th>Status</th><th>Age</th></tr></thead><tbody>
+    ${S.data.Incidents.length?S.data.Incidents.sort((a,b)=>new Date(b.created)-new Date(a.created)).map(i=>`<tr class="row" onclick="Views.incidents.edit('${i.id}')">
+      <td class="mono">${esc(i.ref)}</td><td>${esc(i.type)}</td><td>${chip(i.severity)}</td><td>${esc(i.district)}</td>
+      <td>${esc(i.location)}</td><td>${chip(i.status)}</td><td class="mono">${ago(i.created)}</td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No incidents logged. Stay safe out there.</div></td></tr>'}</tbody></table></div>`;
+  },
+  edit(id){
+    const i=id?Data.find('Incidents',id):{};
+    UI.modal(`<h2>${id?'Incident '+esc(i.ref):'Log incident'}</h2><div class="frow">
+      ${F('type','Type','select',i.type||NEX.incidentTypes[0],NEX.incidentTypes)}
+      ${F('sev','Severity','select',i.severity||'Moderate',['Minor','Moderate','Major','Emergency'])}
+      ${F('dis','District','select',i.district||NEX.districts[0],NEX.districts)}
+      ${F('loc','Location','text',i.location)}
+      ${F('rb','Responded by','text',i.respondedBy)}
+      ${F('sta','Status','select',i.status||'active',['active','responding','contained','closed'])}
+      ${F('desc','Description','textarea',i.description)}
+    </div><div class="m-actions">
+      ${id&&roleAtLeast('operator')?`<button class="btn ghost sm" onclick="Notify.compose('Incident','${id}')">Broadcast alert</button>`:''}
+      <button class="btn" onclick="Views.incidents.save('${id||''}')">Save incident</button></div>`);
+  },
+  async save(id){
+    const rec=id?{...Data.find('Incidents',id)}:{ref:refNo('INC')};
+    Object.assign(rec,{type:fv('type'),severity:fv('sev'),district:fv('dis'),location:fv('loc'),
+      respondedBy:fv('rb'),status:fv('sta'),description:fv('desc')});
+    if(fv('sta')==='closed'&&!rec.closed) rec.closed=nowISO();
+    await Data.save('Incidents',rec,!id); UI.close(); UI.render(); toast('Incident saved ✓','ok');
+  }
+},
+
+/* ===== PERMITS ===== */
+permits:{
+  html(){
+    return `<div class="bar-head"><h2>Permits & Licensing</h2>
+      ${roleAtLeast('operator')?'<button class="btn" onclick="Views.permits.edit()">＋ Application</button>':''}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Type</th><th>Applicant</th><th>District</th><th>Fee ₱</th><th>Status</th><th>Expires</th></tr></thead><tbody>
+    ${S.data.Permits.length?S.data.Permits.map(p=>`<tr class="row" onclick="Views.permits.edit('${p.id}')">
+      <td class="mono">${esc(p.ref)}</td><td>${esc(p.type)}</td><td>${esc(p.applicant)}</td><td>${esc(p.district)}</td>
+      <td class="mono">${esc(p.fee||'—')}</td><td>${chip(p.status)}</td><td class="mono">${p.expires?String(p.expires).slice(0,10):'—'}</td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No permit applications.</div></td></tr>'}</tbody></table></div>`;
+  },
+  edit(id){
+    const p=id?Data.find('Permits',id):{};
+    UI.modal(`<h2>${id?'Permit '+esc(p.ref):'New application'}</h2><div class="frow">
+      ${F('type','Permit type','select',p.type||NEX.permitTypes[0],NEX.permitTypes)}
+      ${F('app','Applicant','text',p.applicant)}
+      ${F('con','Contact','text',p.contact)}
+      ${F('dis','District','select',p.district||NEX.districts[0],NEX.districts)}
+      ${F('fee','Fee (₱)','number',p.fee)}
+      ${F('sta','Status','select',p.status||'pending',['pending','review','approved','issued','rejected','expired'])}
+      ${F('iss','Issued','date',p.issued?String(p.issued).slice(0,10):'')}
+      ${F('exp','Expires','date',p.expires?String(p.expires).slice(0,10):'')}
+    </div><div class="m-actions">
+      ${id&&roleAtLeast('operator')?`<button class="btn ghost sm" onclick="Notify.compose('Permit','${id}')">Notify applicant</button>`:''}
+      <button class="btn" onclick="Views.permits.save('${id||''}')">Save application</button></div>`);
+  },
+  async save(id){
+    const rec=id?{...Data.find('Permits',id)}:{ref:refNo('PRM')};
+    Object.assign(rec,{type:fv('type'),applicant:fv('app'),contact:fv('con'),district:fv('dis'),
+      fee:fv('fee'),status:fv('sta'),issued:fv('iss'),expires:fv('exp')});
+    await Data.save('Permits',rec,!id); UI.close(); UI.render(); toast('Application saved ✓','ok');
+  }
+},
+
+/* ===== NOTIFY CENTER ===== */
+notify:{
+  html(){
+    return `<div class="bar-head"><h2>Notification Center</h2>
+      <button class="btn" onclick="Notify.compose()">＋ Compose</button></div>
+    <div class="grid g2" style="margin-bottom:14px">${NEX.notifyChannels.map(c=>{
+      const sent=S.data.Notifications.filter(n=>n.channel===c.id&&n.status==='sent').length;
+      const fail=S.data.Notifications.filter(n=>n.channel===c.id&&n.status==='failed').length;
+      return `<div class="card"><h3>${c.label} ${fail?'<span class="chip bd">'+fail+' failed</span>':'<span class="chip ok">'+sent+' sent</span>'}</h3>
+        <div style="font-size:12px;color:var(--mut)">${c.hint}</div></div>`;}).join('')}
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>When</th><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th></tr></thead><tbody>
+    ${S.data.Notifications.length?S.data.Notifications.slice().reverse().slice(0,60).map(n=>`<tr>
+      <td class="mono">${fmtD(n.ts)}</td><td>${esc(n.channel)}</td><td class="mono">${esc(n.recipient)}</td>
+      <td>${esc(n.subject)}</td><td>${chip(n.status)}</td></tr>`).join('')
+      :'<tr><td colspan="5"><div class="empty">No notifications sent yet.</div></td></tr>'}</tbody></table></div>`;
+  }
+},
+
+/* ===== CONNECTORS ===== */
+connect:{
+  html(){
+    return `<div class="bar-head"><h2>Integration Connectors</h2>
+      <button class="btn" onclick="Views.connect.edit()">＋ Connector</button></div>
+    <div class="card" style="margin-bottom:14px;font-size:12.5px;color:var(--mut)">
+      Connectors are generic outbound REST hooks — they power <b style="color:var(--ink)">Messenger, WhatsApp, Viber</b> notifications and push data to
+      <b style="color:var(--ink)">ERP, SCADA historians, GIS, LGU systems</b> or anything with an HTTP endpoint. Template placeholders:
+      <span class="mono" style="color:var(--cyan)">{{to}} {{subject}} {{message}} {{refType}} {{refId}}</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Endpoint</th><th>Events</th><th>Active</th><th>Last run</th><th></th></tr></thead><tbody>
+    ${S.data.Connectors.length?S.data.Connectors.map(c=>`<tr class="row" onclick="Views.connect.edit('${c.id}')">
+      <td><b>${esc(c.name)}</b></td><td>${esc(c.type)}</td><td class="mono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.endpoint)}</td>
+      <td>${esc(c.events||'manual')}</td><td>${chip(c.active==='true'||c.active===true?'active':'off')}</td>
+      <td class="mono">${c.lastRun?ago(c.lastRun)+' · '+esc(c.lastStatus||''):'—'}</td>
+      <td><button class="btn ghost sm" onclick="event.stopPropagation();Views.connect.test('${c.id}')">Test</button></td></tr>`).join('')
+      :'<tr><td colspan="7"><div class="empty">No connectors. Add Messenger / WhatsApp / Viber / ERP hooks here.</div></td></tr>'}</tbody></table></div>`;
+  },
+  edit(id){
+    const c=id?Data.find('Connectors',id):{};
+    const presets={
+      'messenger':{endpoint:'https://graph.facebook.com/v19.0/me/messages?access_token=PAGE_TOKEN',payloadTemplate:'{"recipient":{"id":"{{to}}"},"message":{"text":"{{subject}}: {{message}}"}}'},
+      'whatsapp':{endpoint:'https://graph.facebook.com/v19.0/PHONE_ID/messages',authHeader:'Authorization: Bearer WA_TOKEN',payloadTemplate:'{"messaging_product":"whatsapp","to":"{{to}}","type":"text","text":{"body":"{{subject}}: {{message}}"}}'},
+      'viber':{endpoint:'https://chatapi.viber.com/pa/send_message',authHeader:'X-Viber-Auth-Token: VIBER_TOKEN',payloadTemplate:'{"receiver":"{{to}}","type":"text","text":"{{subject}}: {{message}}"}'},
+      'generic-rest':{endpoint:'https://example.com/webhook',payloadTemplate:'{"event":"{{refType}}","id":"{{refId}}","message":"{{message}}"}'}
+    };
+    UI.modal(`<h2>${id?'Edit connector':'New connector'}</h2>
+      <label>Preset</label><select id="f-preset" onchange="Views.connect.preset(this.value)"><option value="">— choose to prefill —</option>${Object.keys(presets).map(k=>`<option>${k}</option>`).join('')}</select>
+      <div class="frow">
+        ${F('name','Name (used as channel key: messenger / whatsapp / viber)','text',c.name)}
+        ${F('type','Type','select',c.type||'webhook',['webhook','messenger','whatsapp','viber','erp','scada','gis','sms-gateway'])}
+      </div>
+      ${F('ep','Endpoint URL','text',c.endpoint)}
+      ${F('auth','Auth header (Header-Name: value)','text',c.authHeader)}
+      ${F('tpl','JSON payload template','textarea',c.payloadTemplate)}
+      <div class="frow">${F('ev','Auto-fire on events (csv: ticket.created,incident.created)','text',c.events)}
+      ${F('act','Active','select',String(c.active)==='true'?'true':'false',['true','false'])}</div>
+      <div class="m-actions">
+        ${id?`<button class="btn bad sm" onclick="Data.remove('Connectors','${id}').then(()=>{UI.close();UI.render()})">Delete</button>`:''}
+        <button class="btn" onclick="Views.connect.save('${id||''}')">Save connector</button></div>`);
+    Views.connect._presets=presets;
+  },
+  preset(k){ const p=Views.connect._presets[k]; if(!p)return;
+    $('#f-name').value=k==='generic-rest'?'my-system':k; $('#f-ep').value=p.endpoint;
+    $('#f-auth').value=p.authHeader||''; $('#f-tpl').value=p.payloadTemplate;
+    $('#f-type').value=k==='generic-rest'?'webhook':k; },
+  async save(id){
+    if(!fv('name')||!fv('ep')) return toast('Name and endpoint are required','warn');
+    const rec=id?{...Data.find('Connectors',id)}:{};
+    Object.assign(rec,{name:fv('name'),type:fv('type'),endpoint:fv('ep'),authHeader:fv('auth'),
+      payloadTemplate:fv('tpl'),events:fv('ev'),active:fv('act')});
+    await Data.save('Connectors',rec,!id); UI.close(); UI.render(); toast('Connector saved ✓','ok');
+  },
+  async test(id){
+    if(S.mode!=='cloud') return toast('Connector tests fire from the Apps Script backend — cloud mode only.','warn');
+    toast('Dispatching test…');
+    const j=await API.call({action:'dispatchConnector', id, message:'NEXCITY connector test — Precision. Scale. Control.'});
+    toast(j.ok?'Connector responded: '+j.detail:'Failed: '+(j.error||j.detail),(j.ok?'ok':'bad'));
+    Sync.pull();
+  }
+},
+
+/* ===== AI OVERWATCH ===== */
+ai:{
+  html(){
+    return `<div class="bar-head"><h2>AI Overwatch</h2><span class="chip cy">on-device ML · zero API cost</span></div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="card"><h3>Operational insights</h3><div class="list" id="ai-feed"></div></div>
+      <div>
+        <div class="card" style="margin-bottom:14px"><h3>7-day demand forecast <span class="chip cy">least-squares</span></h3><canvas class="ch" id="ch-fc"></canvas></div>
+        <div class="card"><h3>Ask the City Copilot ${S.aiProxy?'<span class="chip ok">Claude escalation on</span>':'<span class="chip mu">local rules only</span>'}</h3>
+          <textarea id="ai-q" rows="2" placeholder="e.g. Where should we deploy crews tomorrow? Which district is at risk?"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" onclick="Views.ai.ask()">Ask</button>
+          <button class="btn ghost sm" onclick="UI.go('settings')">Configure escalation proxy</button></div>
+          <div class="list" id="ai-ans" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>`;
+  },
+  after(){
+    $('#ai-feed').innerHTML = AI.overwatch().map(i=>
+      `<div class="insight"><div class="ic">${i.ic}</div><div><b>${esc(i.b)}</b><small>${esc(i.s)}</small></div></div>`).join('');
+    const {labels,counts}=AI.ticketSeries(14), fc=AI.forecast(counts,7);
+    Chart.line($('#ch-fc'),labels.concat(fc.map((_,i)=>'+'+(i+1)+'d')),[
+      {data:counts.concat(Array(7).fill(NaN)),color:'#00C2D1',fill:true},
+      {data:counts.map((_,i)=>i===counts.length-1?counts[i]:NaN).concat(fc.map(v=>+v.toFixed(1))),color:'#F5A623',dashFrom:counts.length-1}]);
+  },
+  async ask(){
+    const q=$('#ai-q').value.trim(); if(!q)return;
+    const box=$('#ai-ans');
+    box.innerHTML='<div class="insight"><div class="ic">⏳</div><div><b>Thinking…</b></div></div>';
+    // Local rule-based answer first (always free)
+    const ins=AI.overwatch();
+    const local='Local model summary — top signals right now:\n'+ins.slice(0,4).map(i=>'• '+i.b+' — '+i.s).join('\n');
+    if(S.aiProxy){
+      try{ const a=await AI.escalate(q);
+        box.innerHTML=`<div class="insight"><div class="ic">🧠</div><div><b>Claude escalation</b><small style="white-space:pre-wrap">${esc(a)}</small></div></div>`;
+        return;
+      }catch(e){ toast('Escalation failed: '+e.message+' — using local model','warn'); }
+    }
+    box.innerHTML=`<div class="insight"><div class="ic">🤖</div><div><b>Local analysis</b><small style="white-space:pre-wrap">${esc(local)}</small></div></div>`;
+  }
+},
+
+/* ===== SETTINGS ===== */
+settings:{
+  html(){
+    return `<div class="bar-head"><h2>Settings & Data</h2></div>
+    <div class="grid g2">
+      <div class="card"><h3>Workspace</h3>
+        <div style="font-size:13px;line-height:2">
+          Mode: <b>${S.mode==='cloud'?'☁ Cloud (Google Sheets)':'⬇ Local (IndexedDB)'}</b><br>
+          User: <span class="mono">${esc(S.user.username)} · ${esc(S.user.role)}</span><br>
+          ${S.mode==='cloud'?'API: <span class="mono" style="font-size:11px;word-break:break-all">'+esc(S.api)+'</span>':''}
+        </div>
+        ${S.mode==='cloud'?'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" onclick="Sync.pull()">⟳ Pull from Sheets</button><button class="btn ghost sm" onclick="Sync.push()">↑ Push queued changes</button></div>':''}
+      </div>
+      <div class="card"><h3>Excel / Local database</h3>
+        <div style="font-size:12.5px;color:var(--mut);margin-bottom:10px">Full workbook export — one sheet per module. Re-import to restore or migrate between devices. Works 100% offline.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" onclick="XL.exportAll()">⬇ Export .xlsx</button>
+          <button class="btn ghost sm" onclick="document.getElementById('xl-in').click()">⬆ Import .xlsx</button>
+          <input type="file" id="xl-in" class="hide" accept=".xlsx,.xls" onchange="XL.importAll(this.files[0])">
+        </div>
+      </div>
+      <div class="card"><h3>AI escalation proxy (optional)</h3>
+        <div style="font-size:12.5px;color:var(--mut)">Cloudflare Worker URL that holds the Claude API key server-side. Leave blank to run purely on-device.</div>
+        <input id="set-proxy" placeholder="https://nexcity-ai.yourname.workers.dev" value="${esc(S.aiProxy)}">
+        <div style="margin-top:8px"><button class="btn sm" onclick="S.aiProxy=$('#set-proxy').value.trim();localStorage.setItem('nex_ai_proxy',S.aiProxy);toast('Saved ✓','ok');">Save</button></div>
+      </div>
+      <div class="card"><h3>Demo data</h3>
+        <div style="font-size:12.5px;color:var(--mut);margin-bottom:10px">Seed districts, sensors, assets, tickets and 14 days of telemetry for demos and testing.</div>
+        <button class="btn warn sm" onclick="Seed.demo().then(()=>{Data.loadAll().then(()=>{UI.render();toast('Demo data seeded ✓','ok')})})">Seed demo dataset</button>
+      </div>
+      ${roleAtLeast('admin')&&S.mode==='cloud'?`<div class="card"><h3>Users (cloud)</h3>
+        <div style="font-size:12.5px;color:var(--mut);margin-bottom:10px">Add operators/viewers. Passwords are salted-hashed server-side.</div>
+        <button class="btn sm" onclick="Views.settings.newUser()">＋ Add user</button>
+        <div style="margin-top:10px;font-size:12px" class="mono">${S.data.Users.map(u=>esc(u.username)+' · '+esc(u.role)).join('<br>')||'—'}</div>
+      </div>`:''}
+      <div class="card"><h3>About</h3>
+        <div style="font-size:12px;color:var(--mut);line-height:1.9">
+          <b style="color:var(--ink)">NEXCITY v${NEX.ver}</b> — Smart City Management System<br>
+          Developed by <b style="color:var(--cyan)">NEXARCH Systems Engineering</b><br>
+          Powered by <b style="color:var(--cyan)">CYRABELL</b> config-driven platform<br>
+          Stack: single-file HTML · Google Sheets + Apps Script · GitHub Pages · IndexedDB offline-first · SheetJS · Semaphore SMS<br>
+          Precision. Scale. Control.</div>
+      </div>
+    </div>`;
+  },
+  newUser(){
+    UI.modal(`<h2>New user</h2><div class="frow">
+      ${F('nu','Username','text','')} ${F('nn','Full name','text','')}
+      ${F('nr','Role','select','operator',['admin','operator','viewer'])}
+      ${F('np','Password','password','')}
+      ${F('ne','Email','email','')} ${F('nm','Mobile (09xx)','text','')}
+      ${F('nd','District','select','ALL',['ALL'].concat(NEX.districts))}
+    </div><div class="m-actions"><button class="btn" onclick="Views.settings.saveUser()">Create user</button></div>`);
+  },
+  async saveUser(){
+    if(!fv('nu')||!fv('np')) return toast('Username & password required','warn');
+    const j=await API.call({action:'create',sheet:'Users',record:{username:fv('nu'),name:fv('nn'),role:fv('nr'),
+      password:fv('np'),email:fv('ne'),mobile:fv('nm'),district:fv('nd'),active:'true'}});
+    if(j.ok){ UI.close(); toast('User created ✓','ok'); Sync.pull(); } else toast(j.error,'bad');
+  }
+}
+}; // end Views
+
+/* ---------------- NOTIFY COMPOSER ---------------- */
+const Notify = {
+  compose(refType,refId){
+    let to='', subj='NEXCITY Advisory', msg='';
+    if(refType==='Ticket'&&refId){ const t=Data.find('Tickets',refId);
+      to=t.citizenContact||''; subj='Update on your service request '+t.ref;
+      msg='Magandang araw '+(t.citizenName||'')+'! Your request "'+t.title+'" is now: '+t.status.toUpperCase()+'. — '+NEX.city+' Command Center'; }
+    if(refType==='Incident'&&refId){ const i=Data.find('Incidents',refId);
+      subj='⚠ '+i.type+' advisory — '+i.district;
+      msg='PUBLIC SAFETY ADVISORY: '+i.type+' ('+i.severity+') at '+i.location+', '+i.district+'. Status: '+i.status+'. Please avoid the area and follow official instructions.'; }
+    if(refType==='Permit'&&refId){ const p=Data.find('Permits',refId);
+      to=p.contact||''; subj='Permit '+p.ref+' — '+p.status;
+      msg='Your '+p.type+' application ('+p.ref+') status: '+p.status.toUpperCase()+'.'+(p.status==='issued'?' Valid until '+String(p.expires).slice(0,10)+'.':''); }
+    UI.modal(`<h2>Send notification</h2>
+      <label>Channel</label><select id="f-ch">${NEX.notifyChannels.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}</select>
+      ${F('to','Recipient (email / 09xx mobile / chat ID)','text',to)}
+      ${F('sub','Subject','text',subj)}
+      ${F('msg','Message','textarea',msg)}
+      <div class="m-actions"><button class="btn" onclick="Notify.send('${refType||''}','${refId||''}')">Send now</button></div>
+      <div style="font-size:11px;color:var(--dim);margin-top:8px">Email → MailApp · SMS → Semaphore (PH networks) · Messenger/WhatsApp/Viber → connectors. Local mode logs the notification and queues it for next cloud sync.</div>`);
+  },
+  async send(refType,refId){
+    const rec={channel:$('#f-ch').value,recipient:fv('to'),subject:fv('sub'),message:fv('msg'),
+      refType,refId,ts:nowISO(),status:'queued',detail:''};
+    if(!rec.recipient&&rec.channel!=='webhook:viber') return toast('Recipient required','warn');
+    if(S.mode==='cloud'&&navigator.onLine){
+      toast('Sending…');
+      const j=await API.call({action:'notify',channel:rec.channel,to:rec.recipient,subject:rec.subject,message:rec.message,refType,refId});
+      rec.status=j.ok?'sent':'failed'; rec.detail=j.detail||j.error||'';
+      toast(j.ok?'Notification sent ✓':'Send failed: '+rec.detail,(j.ok?'ok':'bad'));
+    }else{
+      toast('Queued locally — will not auto-send in local mode','warn');
+    }
+    await Data.save('Notifications',rec,true);
+    UI.close(); UI.render();
+  }
+};
+
+/* ---------------- EXCEL I/O (SheetJS) ---------------- */
+const XL = {
+  exportAll(){
+    const wb=XLSX.utils.book_new();
+    NEX.stores.forEach(st=>{
+      const rows=S.data[st]||[];
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{}]),st.slice(0,31));
+    });
+    XLSX.writeFile(wb,'NEXCITY-backup-'+new Date().toISOString().slice(0,10)+'.xlsx');
+    toast('Workbook exported ✓','ok');
+  },
+  async importAll(file){
+    if(!file)return;
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array'});
+    let n=0;
+    for(const st of NEX.stores){
+      const sh=wb.Sheets[st]; if(!sh)continue;
+      const rows=XLSX.utils.sheet_to_json(sh).filter(r=>r.id||r.key);
+      for(const r of rows){ await DB.put(st,r); n++; }
+    }
+    await Data.loadAll(); UI.render();
+    toast('Imported '+n+' records ✓','ok');
+  }
+};
+
+/* ---------------- DEMO SEED ---------------- */
+const Seed = {
+  async demo(){
+    const put=(st,r)=>{ r.id=r.id||uid(); r.created=r.created||nowISO(); return DB.put(st,r); };
+    for(const [i,d] of NEX.districts.entries())
+      await put('Districts',{code:'D'+(i+1),name:d,population:8000+Math.floor(Math.random()*30000),area:(2+Math.random()*8).toFixed(1),manager:'',contact:''});
+    const sensors=[
+      {code:'SNS-WF01',name:'Tubod Main Line Flow',type:'water-flow',unit:'L/s',district:'Tubod',warnHigh:160,critHigh:190},
+      {code:'SNS-WL01',name:'Mandulog River Gauge',type:'flood-gauge',unit:'m',district:'Hinaplanon',warnHigh:2.2,critHigh:3.0},
+      {code:'SNS-PL01',name:'Pala-o Feeder Load',type:'power-load',unit:'%',district:'Pala-o',warnHigh:85,critHigh:95},
+      {code:'SNS-AQ01',name:'Poblacion Air Quality',type:'air-quality',unit:'AQI',district:'Poblacion',warnHigh:100,critHigh:150},
+      {code:'SNS-TC01',name:'Quezon Ave Traffic',type:'traffic-count',unit:'veh/h',district:'Poblacion',warnHigh:520,critHigh:650},
+      {code:'SNS-WS01',name:'Buru-un Transfer Fill',type:'waste-fill',unit:'%',district:'Buru-un',warnHigh:80,critHigh:95}
+    ];
+    for(const s of sensors){ s.id=uid(); s.status='normal'; await put('Sensors',s);
+      const base={'water-flow':120,'flood-gauge':1.1,'power-load':64,'air-quality':45,'traffic-count':300,'waste-fill':52}[s.type];
+      for(let h=48;h>=0;h--){ const v=+(base*(0.82+Math.random()*0.4)*(Math.random()<0.04?1.5:1)).toFixed(1);
+        await put('Readings',{sensorId:s.id,value:v,ts:new Date(Date.now()-h*3600e3).toISOString()});
+        if(h===0){ s.lastValue=v; s.lastSeen=nowISO(); await DB.put('Sensors',s); } } }
+    const cats=NEX.ticketCategories, pr=['Low','Medium','Medium','High','Critical'];
+    const titles=['No water since morning','Streetlight not working','Uncollected garbage 3 days','Flooded road after rain','Fallen tree blocking lane','Power flickering','Clogged drainage','Broken traffic signal','Pothole near school','Leaking main pipe'];
+    for(let i=0;i<26;i++){ const created=new Date(Date.now()-Math.random()*13*864e5).toISOString();
+      const p=pr[Math.floor(Math.random()*pr.length)];
+      await put('Tickets',{ref:refNo('TKT'),category:cats[i%cats.length],title:titles[i%titles.length],
+        description:titles[i%titles.length],district:NEX.districts[i%NEX.districts.length],
+        citizenName:'Citizen '+(i+1),citizenContact:'0917'+String(1000000+i),priority:p,slaHours:NEX.slaHours[p],
+        status:Math.random()<0.55?'resolved':['new','in-progress','dispatched'][i%3],created,updated:created,
+        resolvedAt:Math.random()<0.5?nowISO():''}); }
+    await put('Assets',{code:'AST-PS01',name:'Tubod Pump Station 1',type:'Pump Station',district:'Tubod',status:'operational',health:'92',nextMaintenance:new Date(Date.now()+20*864e5).toISOString()});
+    await put('Assets',{code:'AST-SS01',name:'Pala-o Substation',type:'Substation',district:'Pala-o',status:'operational',health:'88',nextMaintenance:new Date(Date.now()-3*864e5).toISOString()});
+    await put('Assets',{code:'AST-BR01',name:'Mandulog Bridge',type:'Bridge',district:'Hinaplanon',status:'maintenance',health:'71',nextMaintenance:new Date(Date.now()+45*864e5).toISOString()});
+    await put('Incidents',{ref:refNo('INC'),type:'Flood',severity:'Moderate',district:'Hinaplanon',location:'Riverside Rd',description:'Localized flooding after heavy rain',status:'responding'});
+    await put('Permits',{ref:refNo('PRM'),type:'Business Permit',applicant:'Appetina Catering',contact:'0917000000',district:'Poblacion',fee:'3500',status:'review'});
+    await put('Permits',{ref:refNo('PRM'),type:'Excavation',applicant:'MC Builders',contact:'0918000000',district:'Suarez',fee:'8200',status:'pending'});
+  }
+};
+
+/* ---------------- BOOT ---------------- */
+(async function(){
+  await DB.open();
+  const savedApi=localStorage.getItem('nex_api'); if(savedApi) $('#li-api').value=savedApi;
+  const ok=await Auth.resume();
+  if(!ok){ $('#login').classList.remove('hide'); }
+  addEventListener('resize',()=>{ if(!$('#app').classList.contains('hide')) UI.render(); });
+})();
+</script>
+</body>
+</html>
